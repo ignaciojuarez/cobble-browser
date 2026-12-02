@@ -821,7 +821,7 @@ import SQLite3
 
             window.setSiteEngine(nil, for: tabID)
             XCTAssertNil(app.preferences.engineRule(for: self.destination))
-            XCTAssertNil(window.engineChoice(for: window.record.tabs.first { $0.id == tabID }!))
+            try await self.eventually { window.engineChoice(for: window.record.tabs.first { $0.id == tabID }!) == nil }
 
             let isolated = app.newWindow(isPrivate: true, url: self.destination)
             isolated.confirmEngineSwitch = { _ in true }
