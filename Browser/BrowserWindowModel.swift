@@ -930,8 +930,11 @@ final class BrowserWindowModel: Identifiable {
 
     /// The engine choice shown for a tab's website; nil is Automatic.
     /// Private windows keep choices on the tab, so their Automatic still honors a saved website choice.
+    /// A tab opened from another page keeps its opener's engine; show that engine, not an Automatic it isn't using.
     func engineChoice(for tab: Tab) -> EngineID? {
-        tab.engineOverride ?? (isPrivate ? nil : tab.url.flatMap(app.preferences.engineRule(for:)))
+        if let choice = tab.engineOverride ?? (isPrivate ? nil : tab.url.flatMap(app.preferences.engineRule(for:))) { return choice }
+        let automatic = tab.url.map { app.preferences.engine(for: $0) } ?? app.preferences.defaultEngine
+        return app.engines.effectiveID(tab.engineID) == app.engines.effectiveID(automatic) ? nil : tab.engineID
     }
 
     /// Automatic first, then each engine, plus the saved choice if this build lacks it.

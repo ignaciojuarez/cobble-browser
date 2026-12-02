@@ -190,6 +190,22 @@ final class TabCommandTests: XCTestCase {
         }
     }
 
+    func testPopupInOpenerEngineShowsThatEngineNotAutomatic() async throws {
+        let parent = Tab(urlString: "https://example.com/", title: "Parent", engineID: .webKit)
+        try await withTestAppEngines(SessionSnapshot(windows: [WindowRecord(selectedTabID: parent.id, tabs: [parent])])) { app, _, automatic in
+            XCTAssertTrue(app.preferences.setDefaultEngine(automatic.id))
+            let window = try XCTUnwrap(app.windows.first)
+            window.select(parent.id)
+            let opener = try XCTUnwrap(window.selectedPage)
+            let child = TestPage(tabID: UUID(), contextID: opener.contextID)
+            XCTAssertTrue(opener.events.onCreatePage?(child, true) == true)
+            child.events.onChange?(child.tabID, "https://example.com/child", "Child")
+            let tab = try XCTUnwrap(window.record.tabs.first { $0.id == child.tabID })
+            XCTAssertEqual(tab.engineID, .webKit)
+            XCTAssertEqual(window.engineChoice(for: tab), .webKit, "Automatic is not checked for a tab it does not govern")
+        }
+    }
+
     func testLinkTabsCanKeepTheOpenerEngine() async throws {
         let parent = Tab(urlString: "https://example.com/", title: "Parent",
                          engineID: .webKit, engineOverride: .webKit)
