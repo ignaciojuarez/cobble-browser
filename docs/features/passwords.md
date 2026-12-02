@@ -1,6 +1,6 @@
 # Passwords and authentication
 
-Cobble has no password vault. WebKit uses system passkeys when Apple grants the passkey entitlement. Apple documents no macOS AutoFill grant for WebKit pages in third-party browsers, so Apple Passwords is planned through Chromium's official helper, which is unbuilt. The approval paths are in [Apple browser approval](apple-browser.md); release gates remain in [ROADMAP.md](../../ROADMAP.md).
+Cobble has no password vault. WebKit uses system passkeys when Apple grants the passkey entitlement. Apple documents no macOS AutoFill grant for WebKit pages in third-party browsers, so Apple Passwords is planned through Chromium's official helper, which is unbuilt. The approval paths are in [Apple browser approval](apple-browser.md); release gates remain in GitHub Issues.
 
 | Path | Current state | Remaining evidence |
 | --- | --- | --- |

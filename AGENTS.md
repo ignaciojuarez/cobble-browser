@@ -91,13 +91,14 @@ Beta 1's updater cannot start: those users need one manual install of a later be
 
 Keep these at the project root. Feature status lives under `docs/features/`.
 
+**Work tracking:** no plan, status or decision files. In progress: T3 threads and open PRs. Decisions: a one-line `Decision:` in the PR description. Waiting or later work: GitHub Issues labelled `waiting` or `later`. Owner questions: issues labelled `needs-owner`.
+
 | File | Owns |
 | --- | --- |
 | `AGENTS.md` | How to work in this repo |
-| `ROADMAP.md` | Phases, gates, remaining work |
+| `ROADMAP.md` | Product direction and milestones only |
 | `CHANGELOG.md` | Public changes, newest first |
-| `RESEARCH.md` | Tight research notes; ROADMAP points here |
-| `DECISIONS.md` | Why. Edit a changed decision in place |
+| `RESEARCH.md` | Tight research notes |
 | `ARCHITECTURE.md` | Ownership, state, persistence, runtime |
 | `FEATURES.md` | v1 / qualified / later / never |
 | `CHROMIUM.md` | SDK integration, pins, qualification |
@@ -117,7 +118,7 @@ Keep these at the project root. Feature status lives under `docs/features/`.
 - Never commit Chromium build outputs, signing credentials, browser data, or local evidence. Native Full builds are local.
 - Keep one Chromium on disk. On each Chromium update, build and validate the new version, then delete the previous build tree and unused runtimes (`CHROMIUM.md` → Working setup).
 - WebKit WebExtensions: public APIs, explicit site grants, private access opt-in. No Safari App Extensions.
-- Native tab output mute uses the runtime-checked private bridge in `Engine/WebKit/WebKitAudioMute.swift`. Keep it adapter-local; never substitute playback suspension or bypass its capture-history guard. See W18 in `ROADMAP.md` for qualification and the fresh-tab limitation.
-- WebKit screen sharing uses the runtime-checked private delegate in `Engine/WebKit/WebKitDisplayCapture.swift`. Keep it adapter-local; every grant asks with the origin and sets capture history first, and a missing delegate fails closed. Never emulate, override or filter screen, window or fullscreen information. See W19 in `ROADMAP.md` and `docs/features/screen-sharing.md`.
+- Native tab output mute uses the runtime-checked private bridge in `Engine/WebKit/WebKitAudioMute.swift`. Keep it adapter-local; never substitute playback suspension or bypass its capture-history guard. See the Media activity row in `FEATURES.md` and the audio-mute issue for the fresh-tab limitation.
+- WebKit screen sharing uses the runtime-checked private delegate in `Engine/WebKit/WebKitDisplayCapture.swift`. Keep it adapter-local; every grant asks with the origin and sets capture history first, and a missing delegate fails closed. Never emulate, override or filter screen, window or fullscreen information. See `docs/features/screen-sharing.md`.
 - App-initiated WebKit page scripts (automation, current DOM) run without a user gesture through the runtime-checked private calls in `Engine/WebKit/WebKitPageAutomation.swift`, and fail closed when they are missing. Public `evaluateJavaScript`/`callAsyncJavaScript` mark the page as user-activated and log a tracking-prevention interaction; never use them for that. See `docs/features/automation.md`.
-- Do not mark a roadmap gate complete without its named evidence. Seven-day use, signing, and notarization cannot be inferred from a local build.
+- Do not close a qualification issue without its named evidence. Seven-day use, signing, and notarization cannot be inferred from a local build.

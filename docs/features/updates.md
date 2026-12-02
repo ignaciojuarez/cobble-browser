@@ -144,7 +144,7 @@ The first installation needs a manual download containing Sparkle. The feed URL 
 - Public source/notices for shipped components, quarantine, and recovery without
   overwriting newer-schema data. Restoring unsaved forms is not guaranteed.
 
-Local builds/tests do not close these release gates. See [ROADMAP](../../ROADMAP.md).
+Local builds/tests do not close these release gates. Open work: GitHub Issues labelled `waiting`.
 
 ## References
 

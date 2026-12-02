@@ -183,8 +183,8 @@
 - Kept the selected space when closing its last tab and rejected stale native focus callbacks.
 
 Changes after the initial public source snapshot will be recorded here.
-Implementation status is in [FEATURES.md](FEATURES.md); release gates are in
-[ROADMAP.md](ROADMAP.md).
+Implementation status is in [FEATURES.md](FEATURES.md); open work is in
+GitHub Issues.
 
 ## Unreleased
 

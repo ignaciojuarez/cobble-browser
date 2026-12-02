@@ -1,7 +1,7 @@
 # Screen sharing and screen details
 
 Latest state of `getDisplayMedia`, window management (`getScreenDetails`) and
-how they combine with camera, microphone and fullscreen. Roadmap: W19.
+how they combine with camera, microphone and fullscreen. Open qualification: GitHub Issues labelled `waiting`.
 
 ## Engine parity
 

@@ -294,7 +294,7 @@ or AIM requests while component update and network-time traffic remained.
   still need native end-to-end qualification. Do not copy WebKit cookie files
   or change `HOME` to bridge stores.
 
-`ROADMAP.md` owns the remaining P9 and release gates: child sandbox enforcement,
+GitHub Issues (`waiting`) own the remaining Chromium and release gates: child sandbox enforcement,
 native focus/IME/accessibility, permissions and data deletion on the shipped
 runtime, manual website compatibility/performance, security-update
 ownership, Developer ID/notarization, clean install and sustained daily use.

@@ -1,6 +1,6 @@
 # Apple browser approval
 
-macOS default-browser registration, Apple Passwords, passkeys, Chromium's password helper, and notarization have separate gates. See [passwords and authentication](passwords.md) for feature behavior and [ROADMAP.md](../../ROADMAP.md) for release status.
+macOS default-browser registration, Apple Passwords, passkeys, Chromium's password helper, and notarization have separate gates. See [passwords and authentication](passwords.md) for feature behavior and GitHub Issues for release status.
 
 | Gate | Current state | Next proof |
 | --- | --- | --- |

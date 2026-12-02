@@ -25,4 +25,4 @@ Private tabs, cookies, passwords, website stores, file bookmarks, downloads, liv
 
 ## Release qualification
 
-Signed builds need the `iCloud.com.ignacio.cobble` container and the `CobbleSyncRecord` production schema with encrypted Bytes `payload`. Unsigned builds show a Settings error. Local isolated tests cover two-client merge, offline journal recovery, account changes, category dependencies, invalid data, missing engines, and tab-close vetoes. Signed two-Mac CloudKit behavior, production schema, offline conflicts, deletion, and upgrade still need verification. See [ROADMAP.md](../../ROADMAP.md).
+Signed builds need the `iCloud.com.ignacio.cobble` container and the `CobbleSyncRecord` production schema with encrypted Bytes `payload`. Unsigned builds show a Settings error. Local isolated tests cover two-client merge, offline journal recovery, account changes, category dependencies, invalid data, missing engines, and tab-close vetoes. Signed two-Mac CloudKit behavior, production schema, offline conflicts, deletion, and upgrade still need verification. Open work: GitHub Issues labelled `waiting`.
