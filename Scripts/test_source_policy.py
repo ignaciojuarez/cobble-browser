@@ -1,0 +1,49 @@
+"""Check source rules that the Swift compiler cannot enforce."""
+import plistlib
+import re
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+PUBLIC_SCRIPT = re.compile(r"\.\s*`?(?:evaluateJavaScript|callAsyncJavaScript)\b")
+IOS_BROWSER_ENTITLEMENT = "com.apple.developer.web-browser"
+
+
+def violations(root):
+    for directory in ("App", "Browser", "Domain", "Engine", "Persistence", "UI"):
+        for path in sorted((root / directory).rglob("*.swift")):
+            source = path.read_text(encoding="utf-8")
+            for match in PUBLIC_SCRIPT.finditer(source):
+                line = source.count("\n", 0, match.start()) + 1
+                yield f"{path.relative_to(root)}:{line}: use callWithoutUserGesture for WebKit page scripts"
+    with (root / "Cobble.entitlements").open("rb") as file:
+        if IOS_BROWSER_ENTITLEMENT in plistlib.load(file):
+            yield f"Cobble.entitlements: remove iOS-only entitlement {IOS_BROWSER_ENTITLEMENT}"
+
+
+def test_violations():
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / "Engine").mkdir()
+        (root / "Engine" / "Page.swift").write_text(
+            'view.evaluateJavaScript("1")\n'
+            'let call = view?.\n    callAsyncJavaScript\n'
+            'WebKitPageAutomation.callWithoutUserGesture(view, body: body, arguments: [:])\n'
+            'let selector = "_evaluateJavaScript:withArguments:"\n',
+            encoding="utf-8",
+        )
+        path = root / "Cobble.entitlements"
+        path.write_bytes(plistlib.dumps({IOS_BROWSER_ENTITLEMENT: True}))
+        assert list(violations(root)) == [
+            "Engine/Page.swift:1: use callWithoutUserGesture for WebKit page scripts",
+            "Engine/Page.swift:2: use callWithoutUserGesture for WebKit page scripts",
+            f"Cobble.entitlements: remove iOS-only entitlement {IOS_BROWSER_ENTITLEMENT}",
+        ]
+
+
+if __name__ == "__main__":
+    test_violations()
+    failures = list(violations(Path(__file__).resolve().parents[1]))
+    if failures:
+        raise SystemExit("\n".join(failures))
+    print("PASS: WebKit page script and browser entitlement source checks")

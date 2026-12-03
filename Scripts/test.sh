@@ -3,6 +3,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+python3 "$ROOT/Scripts/test_source_policy.py"
 # Use a full Xcode installation; no separate build-kit checkout is required.
 export DEVELOPER_DIR="${DEVELOPER_DIR:-${XCODE_APP:-${COBBLE_XCODE:-/Applications/Xcode.app}}/Contents/Developer}"
 
