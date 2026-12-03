@@ -28,7 +28,6 @@
 		B10000000000000A /* Cobble.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Cobble.entitlements; sourceTree = "<group>"; };
 		B10000000000000B /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		B10000000000000C /* ARCHITECTURE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ARCHITECTURE.md; sourceTree = "<group>"; };
-		B10000000000000D /* DECISIONS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DECISIONS.md; sourceTree = "<group>"; };
 		B10000000000000E /* FEATURES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = FEATURES.md; sourceTree = "<group>"; };
 		B10000000000000F /* ROADMAP.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ROADMAP.md; sourceTree = "<group>"; };
 		B100000000000010 /* CHROMIUM.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHROMIUM.md; sourceTree = "<group>"; };
@@ -155,7 +154,6 @@
 				B10000000000000C /* ARCHITECTURE.md */,
 				B100000000000011 /* CHANGELOG.md */,
 				B100000000000010 /* CHROMIUM.md */,
-				B10000000000000D /* DECISIONS.md */,
 				B10000000000000E /* FEATURES.md */,
 				B100000000000012 /* RESEARCH.md */,
 				B10000000000000F /* ROADMAP.md */,

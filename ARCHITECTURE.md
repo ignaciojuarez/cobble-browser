@@ -2,7 +2,7 @@
 
 Native macOS 26+ browser, Swift 6. AppKit owns windows, geometry, restoration, and focused commands. SwiftUI renders chrome, settings, and overlays. System `WKWebView` is the default. Full also wraps the Chromium SDK. Fast and Full are the same unsandboxed app (`com.ignacio.cobble`) with shared Cobble records and engine-specific website stores. Chromium keeps upstream child-process sandbox policies; platform exceptions are recorded in `CHROMIUM.md`.
 
-Source presence is not a release gate. Remaining work: `ROADMAP.md`. Why: `DECISIONS.md`. SDK pins: `CHROMIUM.md`.
+Source presence is not a release gate. Remaining work: GitHub Issues. Direction: `ROADMAP.md`. SDK pins: `CHROMIUM.md`.
 
 ## Project shape
 

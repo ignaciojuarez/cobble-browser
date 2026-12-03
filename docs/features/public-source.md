@@ -32,6 +32,6 @@ an app download:
 - [ ] Test upgrade, existing logins, interrupted installation and rollback.
 - [ ] State supported capabilities, known limitations and security-update ownership.
 
-[ROADMAP.md](../../ROADMAP.md) owns the remaining release gates. Authentication
+Remaining release gates are GitHub Issues labelled `waiting`. Authentication
 requirements are tracked in [passwords.md](passwords.md) and
 [apple-browser.md](apple-browser.md).

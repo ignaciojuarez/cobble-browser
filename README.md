@@ -66,6 +66,6 @@ Full release builds include [Sparkle updates](docs/features/updates.md), hosted 
 
 **This is an early beta.** Apple Passwords/passkeys, accessibility, real-site compatibility, installed version-to-version updates, clean-Mac distribution and daily-use qualification still have open gates.
 
-→ [Authentication checklist](docs/features/passwords.md) · [Apple browser requirements](docs/features/apple-browser.md) · [Release gates](ROADMAP.md)
+→ [Authentication checklist](docs/features/passwords.md) · [Apple browser requirements](docs/features/apple-browser.md) · [Open work](https://github.com/ignaciojuarez/cobble-browser/issues)
 
 **License:** [GNU GPLv3](LICENSE) (`GPL-3.0-only`) for original project code. [Third-party notices](THIRD_PARTY_NOTICES.md).
