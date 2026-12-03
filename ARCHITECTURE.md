@@ -57,24 +57,10 @@ Windows share saved organization, not live tabs, selection, drafts, or page view
 
 ## Durable records
 
-| Record | Meaning |
-| --- | --- |
-| `Profile` | Identity + `legacyDefault` or `named(UUID)` store |
-| `Space` | Ordered workspace in one profile; optional one-grapheme icon |
-| `Folder` | Acyclic same-space pin hierarchy |
-| `SavedItem` | Saved URL/title; nil space = favorite |
-| `Tab` | Window-local page identity, current URL, optional saved item |
-| `WindowRecord` | Profile, selection, tabs, sidebar, frame |
-| `SessionSnapshot` | Versioned organization + normal windows |
-| `SyncCoordinator` | Module choices, account binding, journal commits, and applying changes through browser/store projections |
-| `SyncState` | Provider-neutral field merging, tombstones, local comparison baseline, and pending uploads |
-| `CloudKitSyncProvider` | iCloud identity, private zones, opaque cursors, conditional writes, and server backoff |
-| `ProfileEngineUsage` | Engines that may own profile data, saved before first use |
-| `PendingProfileDeletion` | Required engine cleanup retained across failure/restart |
-
-Saved URL and current navigation are separate. Private windows never enter snapshots. Folder delete promotes children; space delete moves within the profile; the last space stays.
-
-Optional iCloud sync uses a separate record projection. The local session remains the recovery copy; CloudKit records exclude website stores, cookies, passwords, private tabs, file bookmarks, and window geometry. Modules and prerequisites are described in `docs/features/sync.md`.
+`SessionSnapshot` versions shared organization and normal windows. The local
+session is the recovery copy. iCloud sync projects a separate set of records
+and excludes website data, private tabs and window geometry. See
+[sync](docs/features/sync.md) for scope and qualification.
 
 ## Website data and pages
 
@@ -92,7 +78,7 @@ for that profile's live and already-retiring contexts, not unrelated windows.
 
 `PersistenceFile` owns atomic writes and unique recovery copies. Each store keeps its own schema validation and recovery policy. Preferences and site settings expose `PersistenceStatus` to distinguish a read-only load failure from a retryable write error. Page file workflows live in the window-owned `PageFileOperations`; tab/bookmark commits remain in `BrowserWindowModel`.
 
-`~/Library/Application Support/Cobble`, process lock, 2 s save throttle, atomic replace, `session.backup.json`, preserve corrupt/newer data, flush on quit. A final save failure cancels quit; a session kept read-only at launch (corrupt or newer data) still browses in the default profile and quits without writing, and private-window lifecycle does not rotate the normal-session backup. Schema 7 added profile engine ownership and pending deletion records; the current schema is 10 (`SessionSnapshot.currentVersion`). A migrated session keeps its original bytes in `session.pre-migration-*.json`. Settings › Advanced can export redacted diagnostics with no URLs, cookies, or history.
+`~/Library/Application Support/Cobble`, process lock, 2 s save throttle, atomic replace, `session.backup.json`, preserve corrupt/newer data, flush on quit. A final save failure cancels quit; a session kept read-only at launch (corrupt or newer data) still browses in the default profile and quits without writing, and private-window lifecycle does not rotate the normal-session backup. A migrated session keeps its original bytes in `session.pre-migration-*.json`. Settings › Advanced can export redacted diagnostics with no URLs, cookies, or history.
 
 Before an engine creates profile data, its identity is saved through the existing
 session writer. Deletion requires those engines even after switching to Fast.
@@ -125,11 +111,3 @@ client CA to be locally trusted. Neither adapter persists the selected identity.
 Live detach registers the destination AppKit window before calling the engine's
 move operation, then adopts the retained page. A refused move removes the empty
 destination; an old SwiftUI container cannot unmount a page already reparented.
-
-## Chrome numbers
-
-| Measure | Value |
-| --- | --- |
-| Sidebar width | 280 default, 260–440 |
-| Resize hit | 20 pt across the boundary |
-| Space swipe | 25% of sidebar width; no wrap, no haptics |
