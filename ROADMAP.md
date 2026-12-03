@@ -3,7 +3,7 @@
 Direction only. Work in progress lives in T3 threads and open PRs; decisions and
 history in PR descriptions and commits; waiting and later work in
 [GitHub Issues](https://github.com/ignaciojuarez/cobble-browser/issues) labelled
-`waiting` or `later`; owner questions under `needs-owner`.
+`waiting` or `later`; owner questions go to `kiwi-ask`, never public issues.
 
 ## What and why
 
