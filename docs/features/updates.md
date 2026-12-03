@@ -2,14 +2,14 @@
 
 Sparkle 2.10.1 provides signed updates for **Full release builds**. GitHub hosts
 the archives and [signed feed](../../updates/appcast.xml); no updater account,
-server or paid service is needed. [The current Full beta](https://github.com/ignaciojuarez/cobble-browser/releases/tag/v0.1.0-beta.3)
-is Developer ID-signed, Apple-notarized and stapled. Beta 3's public ZIP checksum,
+server or paid service is needed. [Beta 3](https://github.com/ignaciojuarez/cobble-browser/releases/tag/v0.1.0-beta.3)
+was Developer ID-signed, Apple-notarized and stapled. Its public ZIP checksum,
 archive signature and signed feed were verified. Its exported app passed isolated
 Chromium smoke checks with clean shutdown; its AppUpdater startup probe reported
 `canCheck=true`. All 10 focused authentication/updater tests passed.
-**Beta 1 users must manually install beta 3 once:** beta 1's updater cannot start.
-Beta 2 can discover beta 3 through the signed feed. Installed N → N+1 and clean-Mac
-qualification remain open.
+Beta 1 users need one manual install of a newer [Full beta](https://github.com/ignaciojuarez/cobble-browser/releases)
+because beta 1's updater cannot start. Beta 2 can use the signed feed.
+Installed N → N+1 and clean-Mac qualification remain open.
 
 “Release” means publishing to `ignaciojuarez/cobble-browser` and updating the
 signed feed, not creating a release in the private development repo. An archive

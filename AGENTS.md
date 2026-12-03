@@ -3,7 +3,7 @@
 Use the public `ignaciojuarez/cobble-browser` repo and T3 worktrees. Prefer
 native APIs and small changes. Run `./Scripts/test.sh`; for SDK changes also
 run `swift test`. [Chromium setup](CHROMIUM.md) covers matching the SDK and
-runtime. [Architecture](ARCHITECTURE.md) maps ownership and engine routing.
+runtime.
 
 Review staged content and new files before publishing. Keep credentials, private
 URLs, browser data, local evidence and build outputs out of Git. Send owner

@@ -19,8 +19,8 @@ LAUNCHER = Path.home() / "Library/Application Support/KiwiOS/Router Client/clien
 BASE = "10e41567bcd6994f94b2b6d667fab91f31684dc1"
 FIX = "7f1aedb0635e752334c61c292775ca42c8591f8e"
 FULL_TEXT = "337046b3bea9897d8438e6f00a45eaa364bb04db"
-ENFORCEMENT = "bf74ed8"
-PRUNED = "2df0d7f"
+ENFORCEMENT = "bf74ed88b0ad3e5aeb0f7332bc4e6fb1d88b22ca"
+PRUNED = "2df0d7fa2a76c11a593b08a72cd554c9e389ee5d"
 AGENT_TEXT = ("AGENTS.md", "ARCHITECTURE.md", "FEATURES.md")
 PRODUCTION = ("App", "Browser", "Domain", "Engine", "Persistence", "UI")
 JUDGE_DIFF = ("*.swift", "Cobble.xcodeproj/project.pbxproj")
@@ -82,7 +82,7 @@ def snapshots(scratch):
 
     git(template, "init", "-q")
     git(template, "config", "user.name", "Fixture")
-    git(template, "config", "user.email", "fixture@example.invalid")
+    git(template, "config", "user.email", "fixture")
     git(template, "config", "commit.gpgsign", "false")
     commits = {}
     guide = git(ROOT, "show", f"{PRUNED}:AGENTS.md").decode()
@@ -138,9 +138,12 @@ def trace(output, text_files):
     reads, uncertain = set(), set()
     for name in text_files:
         for command in commands:
-            invoked = command.get("command", "")
             body = command.get("aggregated_output", "")
-            if re.search(r"\b(cat|sed|head|tail|nl|awk|rg|grep|less|open|read_text)\b", invoked):
+            for invoked in re.split(r"; | && | \|\| | \| ", command.get("command", "")):
+                if re.search(r"\brg\s+--files\b", invoked):
+                    continue
+                if not re.search(r"\b(cat|sed|head|tail|nl|awk|rg|grep|less|open|read_text|git show)\b", invoked):
+                    continue
                 if re.search(rf"(?<![\w.\-/]){re.escape(name)}(?![\w.\-/])", invoked) and command.get("exit_code") == 0:
                     reads.add(name)
                 elif re.search(rf"(?m)(?:^|/){re.escape(name)}:\d*:", body):

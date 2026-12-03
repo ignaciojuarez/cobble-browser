@@ -5,7 +5,7 @@ Native macOS 26+ browser with Arc-like organization. System `WKWebView` remains 
 | Label | Meaning |
 | --- | --- |
 | **v1** | Required for the public-v1 gate; partial source does not satisfy the requirement |
-| **Qualified** | Commit only to verified behavior on the supported OS, using public APIs except for explicitly approved exceptions recorded in `AGENTS.md`; document a clear unsupported outcome otherwise |
+| **Qualified** | Commit only to verified behavior on the supported OS. Use public APIs except for expressly scoped exceptions in the capability rows and feature docs. Document unsupported outcomes. |
 | **Later** | Explicit post-v1 increment or separate feasibility study |
 | **Never** | Outside the product direction; change the decision explicitly before adding |
 
@@ -109,7 +109,7 @@ Implementation and qualification are separate. Automated checks use isolated loc
 | YouTube ad blocking | v1 | Implemented | Follows the profile's content-blocking switch and exceptions. One page-world script (`Engine/Shared/YouTubeAdBlock.swift`) removes in-video and Shorts ads, recovers from YouTube's ad-length playback stall and hides sponsored slots; WebKit installs it as a user script, Chromium in Cobble's rules extension. Chromium private windows lack it. Live checks 2026-11-11 (WebKit and Full): no ads, playback in 2–8 s against 15–33 s of ads. Ports uBlock Origin filters; refresh when YouTube changes |
 | Profile data separation | Qualified increment | Implemented; isolation qualification pending | P8a; persistent named stores and profile-scoped organization/library/permissions/windows; complete observable isolation remains the gate |
 | Safari/browser data import beyond supported exports | Qualified | API-gated | P5/P8; user-authorized supported access, no private-database scraping |
-| System Apple Passwords / AutoFill | Qualified | Partial | Apple documents no macOS grant for arbitrary-site WebKit AutoFill in third-party browsers (`com.apple.developer.web-browser` is iOS/iPadOS only); confirm with Apple DTS. The Chromium helper path is the planned route, not built; it needs the browser-list entry and/or the passkeys entitlement on the parent. No JS fill or Cobble vault. See `docs/features/apple-browser.md` and `docs/features/passwords.md` |
+| System Apple Passwords / AutoFill | Qualified | Partial | Cobble is pursuing the Chromium system helper. Integration and qualification remain open. No JS fill or Cobble vault. See [Apple browser approval](docs/features/apple-browser.md) and [passwords](docs/features/passwords.md). |
 | System passkeys / WebAuthn | Qualified / Later | Partial | `ApplePasskeys` requests `ASAuthorizationWebBrowserPublicKeyCredentialManager` when `com.apple.developer.web-browser.public-key-credential` is present. Unsigned builds skip the request. Settings shows entitlement, access and provider state, with a System Settings link when access is off. No JS polyfill. Chromium Views sheets are SDK (C22), not this entitlement. See `docs/features/apple-browser.md` and `docs/features/passwords.md` |
 | Sign in with Apple (Touch ID sheet) | Qualified | Partial | WebKit uses system SIWA. Chromium authorize URLs load in a WKWebView sheet (`AppleSignInSession`) and return the site callback to the Chromium page. Not an Apple entitlement request. See `docs/features/passwords.md` |
 | Cobble password vault and built-in save/fill | Never | Excluded | No Cobble vault; system Apple Passwords is the only password path |
