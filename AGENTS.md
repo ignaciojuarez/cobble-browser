@@ -91,7 +91,7 @@ Beta 1's updater cannot start: those users need one manual install of a later be
 
 Keep these at the project root. Feature status lives under `docs/features/`.
 
-**Work tracking:** no plan, status or decision files. In progress: T3 threads and open PRs. Decisions: a one-line `Decision:` in the PR description. Waiting or later work: GitHub Issues labelled `waiting` or `later`. This repo is public, so issues are public. Never put owner questions or business, legal, money or personal items in them; ask the owner in your thread (kiwi-ask once it's live).
+**Work tracking:** no plan, status or decision files. In progress: T3 threads and open PRs. Decisions: a one-line `Decision:` in the PR description. Waiting or later work: GitHub Issues labelled `waiting` or `later`. This repo is public, so issues are public: never put owner questions or business, legal, money or personal items in them. Owner questions go to `kiwi-ask`, asked by the thread that needs the answer.
 
 | File | Owns |
 | --- | --- |
