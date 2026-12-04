@@ -19,6 +19,10 @@ The public app and SDK repositories are the only development sources. Clone
 them once as `~/Developer/cobble` and `~/Developer/chrome-sdk`. Use temporary
 worktrees for branches; do not keep public/private source mirrors.
 
+Use the same local development signing identity for Fast and Full. Quit Cobble
+with ⌘Q before stopping Xcode or rebuilding when preserving logins matters.
+Xcode Stop skips the orderly quit.
+
 Keep one incremental Chromium build tree outside either repository, at the
 version-neutral `~/Developer/cobble-chromium-build/chromium` (`Scripts/hook_full.sh`
 reads `chromium/src/out/Cobble/Chromium.app`). Keep packaged runtimes under

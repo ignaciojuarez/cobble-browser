@@ -28,6 +28,8 @@ jobs:
           persist-credentials: false
       - name: Check worktree runner settings
         run: python3 Scripts/test_run_config.py
+      - name: Check browser source policy
+        run: python3 Scripts/test_source_policy.py
       - name: Check packaging and update safeguards
         run: |
           python3 Scripts/assemble_chromium.py --self-check
