@@ -96,7 +96,7 @@ final class AppModel {
         self.engines = engines
         self.store = store
         self.preferences = BrowserPreferences(directory: store.directory)
-        self.downloads = DownloadStore(preferences: preferences)
+        self.downloads = DownloadStore(preferences: preferences, directory: store.directory)
         self.library = LibraryStore(directory: store.directory)
         self.siteSettings = SiteSettingsStore(directory: store.directory)
         let result = store.load()
@@ -418,6 +418,7 @@ final class AppModel {
         guard siteSettings.removeProfile(id) else {
             return String(format: String(localized: "Profile deletion could not finish. Some profile data may already be removed: %@"), siteSettings.lastError ?? String(localized: "Unknown settings error."))
         }
+        downloads.clearHistory(profileID: id)
         profiles.removeAll { $0.id == id }
         let removedSpaces = Set(spaces.filter { $0.profileID == id }.map(\.id))
         spaces.removeAll { $0.profileID == id }

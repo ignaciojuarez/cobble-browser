@@ -14,11 +14,16 @@ struct DownloadFolderSettingsView: View {
             } label: {
                 Label {
                     Text(verbatim: preferences.downloadFolderName ?? String(localized: "Downloads"))
-                    Text("Cobble asks where to save each download, starting in this folder.")
+                    Text(preferences.asksDownloadLocation
+                         ? "Cobble asks where to save each download, starting in this folder."
+                         : "New downloads are saved in this folder.")
                 } icon: {
                     Image(systemName: "folder.fill").foregroundStyle(.blue)
                 }
             }
+            Toggle("Ask where to save each download", isOn: Binding(
+                get: { preferences.asksDownloadLocation },
+                set: { preferences.setAsksDownloadLocation($0) }))
         }
         .disabled(preferences.readError != nil)
     }

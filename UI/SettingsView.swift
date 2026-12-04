@@ -1551,7 +1551,11 @@ private struct LibraryView: View {
             : String(format: String(localized: "Clear history from the last %@ hours?"), "\(clearHours)")
         alert.informativeText = String(localized: "Bookmarks, saved tabs, and website data are preserved.")
         alert.addButton(withTitle: String(localized: "Clear History")); alert.addButton(withTitle: String(localized: "Cancel"))
-        if alert.runModal() == .alertFirstButtonReturn { store.clearHistory(profileID: profileID, since: clearHours == 0 ? .distantPast : Date().addingTimeInterval(-Double(clearHours) * 3600)); refresh() }
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let since = clearHours == 0 ? Date.distantPast : Date().addingTimeInterval(-Double(clearHours) * 3600)
+        store.clearHistory(profileID: profileID, since: since)
+        app.downloads.clearHistory(profileID: profileID, since: since)
+        refresh()
     }
 }
 
@@ -1612,89 +1616,6 @@ struct ShortcutSettingsView: View {
                 Button("Cancel") { recording = nil }
             }.padding(24).frame(width: 390)
         }
-    }
-}
-
-struct DownloadsView: View {
-    @Bindable var store: DownloadStore
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Downloads").font(.title3.weight(.semibold))
-                Spacer()
-                Button("Clear") { store.removeCompleted() }
-            }
-            VStack(alignment: .leading) {
-                List(store.entries) { item in
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(nsImage: fileIcon(item)).resizable().scaledToFit()
-                            .frame(width: 32, height: 32).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack {
-                                Text(item.name).lineLimit(1).truncationMode(.middle).help(item.name)
-                                if item.isPrivate { Image(systemName: "hand.raised").help("Private download") }
-                                Spacer()
-                                if item.status == .finished {
-                                    Button("Open") { store.open(id: item.id) }
-                                    Button("Reveal") { store.reveal(id: item.id) }
-                                } else if item.status == .downloading {
-                                    if item.isPausing { ProgressView().controlSize(.small) }
-                                    else if store.canPause(id: item.id) { Button("Pause") { store.pause(id: item.id) } }
-                                    Button("Cancel") { store.cancel(id: item.id) }
-                                } else if item.status == .paused {
-                                    if item.isResuming { ProgressView().controlSize(.small) }
-                                    else { Button("Resume") { store.resume(id: item.id) }.disabled(!store.canResume(id: item.id)) }
-                                    Button("Cancel") { store.cancel(id: item.id) }
-                                } else if item.status == .failed {
-                                    if item.isRetrying {
-                                        Button("Cancel") { store.cancel(id: item.id) }
-                                    } else {
-                                        Button("Retry") { store.retry(id: item.id) }.disabled(!store.canRetry(id: item.id))
-                                    }
-                                } else if item.status == .choosingDestination {
-                                    Button("Cancel") { store.cancel(id: item.id) }
-                                }
-                            }
-                            if item.status == .downloading {
-                                if let progress = item.progress { ProgressView(value: progress) }
-                                else { ProgressView() }
-                            }
-                            Text(item.isRetrying ? String(localized: "Retrying…") : item.errorMessage ?? item.status.label).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }.padding(.vertical, 6)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .overlay(alignment: .bottom) { ChromeDivider().padding(.leading, 42) }
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .overlay {
-                    if store.entries.isEmpty {
-                        Text("No downloads").foregroundStyle(.secondary)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private func fileIcon(_ item: DownloadItem) -> NSImage {
-        if item.status == .finished, let url = item.destinationURL,
-           FileManager.default.fileExists(atPath: url.path) {
-            return NSWorkspace.shared.icon(forFile: url.path)
-        }
-        return NSWorkspace.shared.icon(for: UTType(filenameExtension: (item.name as NSString).pathExtension) ?? .data)
-    }
-}
-
-struct DownloadsPanel: View {
-    @Bindable var store: DownloadStore
-
-    var body: some View {
-        DownloadsView(store: store)
-            .padding(20)
-            .frame(width: 380, height: 380)
     }
 }
 

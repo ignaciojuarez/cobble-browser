@@ -2055,13 +2055,29 @@ import SQLite3
             XCTAssertEqual(app.downloads.entries.count, 1)
             window.closeTab(page.tabID)
             XCTAssertFalse(transfer.cancelled)
-            transfer.onProgress?(nil)
+            transfer.onProgress?(5, nil)
             XCTAssertNil(app.downloads.entries[0].progress)
-            transfer.onProgress?(0.5)
+            XCTAssertEqual(app.downloads.entries[0].receivedBytes, 5)
+            transfer.onProgress?(50, 100)
             XCTAssertEqual(app.downloads.entries[0].progress, 0.5)
+            XCTAssertEqual(app.downloads.entries[0].profileID, window.record.profileID)
             app.downloads.cancel(id: app.downloads.entries[0].id)
             XCTAssertTrue(transfer.cancelled)
             XCTAssertTrue(transfer.detached)
+        }
+    }
+
+    func testDownloadsCommandTogglesPopoverAndHoldsAHiddenSidebar() async throws {
+        try await withApp { app, _ in
+            let window = app.windows[0]
+            XCTAssertEqual(app.preferences.shortcut(for: .downloads), BrowserShortcut("l", [.command, .option]))
+            window.sidebarVisible = false
+            XCTAssertTrue(window.perform(.downloads))
+            XCTAssertTrue(window.downloadsPresented)
+            XCTAssertFalse(window.sidebarHeldForPrompts.isEmpty)
+            XCTAssertTrue(window.perform(.downloads))
+            XCTAssertFalse(window.downloadsPresented)
+            XCTAssertTrue(window.sidebarHeldForPrompts.isEmpty)
         }
     }
 
@@ -2426,7 +2442,7 @@ import SQLite3
     let id = UUID()
     let suggestedFilename = "file.txt"
     var window: NSWindow? { nil }
-    var onProgress: ((Double?) -> Void)?
+    var onProgress: ((Int64, Int64?) -> Void)?
     var onDestination: ((String, @escaping (URL?) -> Void) -> Void)?
     var onFinish: (() -> Void)?
     var onFailure: ((Error) -> Void)?

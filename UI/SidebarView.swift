@@ -143,7 +143,6 @@ struct SidebarView: View {
     @State private var textEdit: SidebarTextEdit?
     @State private var organizationEdit: SidebarOrganizationEdit?
     @State private var dropSession = SidebarDropSession()
-    @State private var downloadsPresented = false
 
     private struct FolderOutline: Identifiable {
         let folder: Folder
@@ -972,20 +971,15 @@ struct SidebarView: View {
 
     private var sidebarFooter: some View {
         HStack(spacing: 6) {
-            Button { downloadsPresented.toggle() } label: {
-                Group {
-                    if window.app.downloads.activeCount > 0 {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Image(systemName: theme.symbol(.downloads))
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Button { window.dispatch(.downloads) } label: {
+                DownloadsButtonLabel(store: window.app.downloads, symbol: theme.symbol(.downloads))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .sidebarItemControl(role: .toolbar)
             .help(String(localized: "Downloads"))
             .accessibilityLabel(String(localized: "Downloads"))
-            .popover(isPresented: $downloadsPresented, arrowEdge: .bottom) {
+            .popover(isPresented: Binding(get: { window.downloadsPresented }, set: { window.setDownloadsPresented($0) }),
+                     arrowEdge: .bottom) {
                 DownloadsPanel(store: window.app.downloads)
             }
             spacePicker

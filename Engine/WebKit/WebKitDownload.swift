@@ -12,7 +12,7 @@ import WebKit
     private var pendingChallengeID: UUID?
     private var authenticationClosed = false
     private let originalRequest: URLRequest?
-    private var observation: NSKeyValueObservation?
+    private var observations: [NSKeyValueObservation] = []
     private var retired = false
     private enum State { case downloading, pausing, paused(Data), resuming, cancelled }
     private var state = State.downloading
@@ -24,7 +24,8 @@ import WebKit
     private var resumeWasUsed = false
     var suggestedFilename: String { download?.originalRequest?.url?.lastPathComponent ?? originalRequest?.url?.lastPathComponent ?? "Download" }
     var window: NSWindow? { presentingWindow }
-    var onProgress: ((Double?) -> Void)?
+    var sourceURL: URL? { download?.originalRequest?.url ?? originalRequest?.url }
+    var onProgress: ((_ received: Int64, _ total: Int64?) -> Void)?
     var onDestination: ((String, @escaping (URL?) -> Void) -> Void)?
     var onFinish: (() -> Void)?
     var onFailure: ((Error) -> Void)?
@@ -50,17 +51,27 @@ import WebKit
         if let download { observe(download) }
     }
     private func observe(_ download: WKDownload) {
-        observation = nil
+        observations = []
         download.delegate = self
-        observation = download.progress.observe(\.fractionCompleted, options: [.initial, .new]) { [weak self] _, _ in
-            Task { @MainActor in
-                guard let self else { return }
-                guard download === self.download else { return }
-                let fraction = download.progress.totalUnitCount > 0 ? download.progress.fractionCompleted : nil
-                self.observedProgress = fraction ?? 0
-                self.onProgress?(fraction)
+        // WebKit counts bytes in the progress units. Observe both counts: an indeterminate
+        // progress (unknown size) does not change its fraction while bytes arrive.
+        let changed: @Sendable (Progress, NSKeyValueObservedChange<Int64>) -> Void = { [weak self] _, _ in
+            // WebKit updates download progress on the main thread; publish directly
+            // instead of allocating a main-actor task for every received chunk.
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { self?.publishProgress(of: download) }
+            } else {
+                Task { @MainActor in self?.publishProgress(of: download) }
             }
         }
+        observations = [download.progress.observe(\.totalUnitCount, options: [.initial, .new], changeHandler: changed),
+                        download.progress.observe(\.completedUnitCount, options: [.new], changeHandler: changed)]
+    }
+    private func publishProgress(of download: WKDownload) {
+        guard download === self.download else { return }
+        let received = max(0, download.progress.completedUnitCount), total = download.progress.totalUnitCount
+        observedProgress = total > 0 ? Double(received) / Double(total) : 0
+        onProgress?(received, total > 0 ? total : nil)
     }
     func cancel(completion: @escaping () -> Void) {
         retired = true
@@ -141,7 +152,7 @@ import WebKit
         cancelAuthenticationPrompt()
         if let windowCloseObserver { NotificationCenter.default.removeObserver(windowCloseObserver) }
         windowCloseObserver = nil
-        observation = nil; download?.delegate = nil
+        observations = []; download?.delegate = nil
         onProgress = nil; onDestination = nil; onFinish = nil; onFailure = nil
     }
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String,
@@ -167,7 +178,7 @@ import WebKit
         case .downloading where download === self.download && !retired:
             if resumeWasUsed, let resumeData, !resumeData.isEmpty {
                 state = .paused(resumeData)
-                observation = nil
+                observations = []
                 self.download?.delegate = nil
                 self.download = nil
             }
@@ -256,7 +267,7 @@ import WebKit
             return
         }
         state = .paused(data)
-        observation = nil
+        observations = []
         download?.delegate = nil
         download = nil
         completion?(.success(()))

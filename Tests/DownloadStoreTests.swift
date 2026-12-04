@@ -662,13 +662,137 @@ final class DownloadStoreTests: XCTestCase {
         XCTAssertEqual(DownloadStore.safeFilename(String(repeating: "\u{301}", count: 300)), "Download")
     }
 
+    func testProgressPublishesAtMostFourTimesASecondAndSmoothsSpeed() {
+        let item = DownloadItem(name: "large.bin", isPrivate: false)
+        item.status = .downloading
+        item.recordProgress(received: 1_000, total: 10_000_000, at: 100)
+        XCTAssertEqual(item.receivedBytes, 1_000)
+        XCTAssertEqual(item.totalBytes, 10_000_000)
+        item.recordProgress(received: 2_000, total: 10_000_000, at: 100.1)
+        XCTAssertEqual(item.receivedBytes, 1_000, "Chunks inside the publishing interval do not invalidate the UI")
+        item.recordProgress(received: 500_000, total: 10_000_000, at: 100.5)
+        XCTAssertEqual(item.receivedBytes, 500_000)
+        XCTAssertNil(item.bytesPerSecond, "Speed needs a full sampling window")
+        item.recordProgress(received: 1_001_000, total: 10_000_000, at: 101)
+        XCTAssertEqual(item.bytesPerSecond, 1_000_000)
+        XCTAssertEqual(try XCTUnwrap(item.secondsRemaining), 8.999, accuracy: 0.001)
+        item.recordProgress(received: 4_001_000, total: 10_000_000, at: 102)
+        XCTAssertEqual(item.bytesPerSecond, 2_000_000, "Rate is smoothed across windows")
+        item.recordProgress(received: 10_000_000, total: 10_000_000, at: 102.01)
+        XCTAssertEqual(item.progress, 1, "The final chunk is always shown")
+        item.recordProgress(received: 10, total: nil, at: 103)
+        XCTAssertEqual(item.receivedBytes, 10, "A restarted count starts a new sample")
+        XCTAssertNil(item.totalBytes)
+        XCTAssertNil(item.bytesPerSecond)
+        XCTAssertNil(item.progress)
+    }
+
+    func testSavingWithoutAskingFinishesInDownloadFolderAndKeepsNonPrivateHistory() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("CobbleDownloadHistory-\(UUID())")
+        let folder = directory.appendingPathComponent("Saved", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preferences = BrowserPreferences(directory: directory)
+        XCTAssertTrue(preferences.setDownloadFolder(folder))
+        XCTAssertTrue(preferences.asksDownloadLocation)
+        XCTAssertTrue(preferences.setAsksDownloadLocation(false))
+        try Data("existing".utf8).write(to: folder.appendingPathComponent("report.pdf"))
+        let store = DownloadStore(preferences: preferences, directory: directory)
+        let profileID = UUID()
+
+        func download(isPrivate: Bool) throws -> DownloadItem {
+            let transfer = PendingDownload()
+            transfer.sourceURL = URL(string: "https://user:secret@files.example.test/report.pdf#page=2")
+            store.accept(transfer, isPrivate: isPrivate, profileID: profileID)
+            var staging: URL?
+            transfer.onDestination?("report.pdf") { staging = $0 }
+            let item = try XCTUnwrap(store.entries.first)
+            XCTAssertEqual(item.status, .downloading)
+            try Data("downloaded bytes".utf8).write(to: try XCTUnwrap(staging))
+            transfer.onFinish?()
+            return item
+        }
+        let saved = try download(isPrivate: false)
+        XCTAssertEqual(saved.status, .finished)
+        XCTAssertEqual(saved.destinationURL?.lastPathComponent, "report 2.pdf", "An existing file is never replaced without a panel")
+        XCTAssertEqual(try Data(contentsOf: try XCTUnwrap(saved.destinationURL)), Data("downloaded bytes".utf8))
+        XCTAssertEqual(saved.totalBytes, 16)
+        XCTAssertEqual(saved.sourceURL?.absoluteString, "https://files.example.test/report.pdf")
+        let hidden = try download(isPrivate: true)
+        XCTAssertEqual(hidden.destinationURL?.lastPathComponent, "report 3.pdf")
+
+        let reopened = DownloadStore(preferences: preferences, directory: directory)
+        XCTAssertEqual(reopened.entries.map(\.id), [saved.id], "Private downloads are never written to the history")
+        let restored = try XCTUnwrap(reopened.entries.first)
+        XCTAssertEqual(restored.status, .finished)
+        XCTAssertEqual(restored.name, "report 2.pdf")
+        XCTAssertEqual(restored.totalBytes, 16)
+        XCTAssertEqual(restored.profileID, profileID)
+        XCTAssertEqual(restored.sourceURL?.host(), "files.example.test")
+        XCTAssertNotNil(reopened.finishedFile(restored.id))
+        try FileManager.default.removeItem(at: try XCTUnwrap(restored.destinationURL))
+        XCTAssertTrue(restored.fileIsMissing)
+        XCTAssertNil(reopened.finishedFile(restored.id), "A moved file is not opened, revealed or dragged")
+
+        reopened.clearHistory(profileID: UUID())
+        XCTAssertEqual(reopened.entries.count, 1)
+        reopened.clearHistory(profileID: profileID, since: Date().addingTimeInterval(60))
+        XCTAssertEqual(reopened.entries.count, 1)
+        reopened.clearHistory(profileID: profileID)
+        XCTAssertTrue(reopened.entries.isEmpty)
+        XCTAssertTrue(DownloadStore(preferences: preferences, directory: directory).entries.isEmpty)
+    }
+
+    func testRemovingOneRowKeepsActiveTransfersAndPersists() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("CobbleDownloadRemove-\(UUID())")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let record = """
+            {"version":1,"downloads":[{"id":"\(UUID().uuidString)","name":"a.txt","path":"/tmp/a.txt","date":0},
+            {"id":"\(UUID().uuidString)","name":"../b.txt","path":"/tmp/b.txt","sourceURL":"blob:https://x.test/1","date":0}]}
+            """
+        try Data(record.utf8).write(to: directory.appendingPathComponent("downloads.json"))
+        let store = DownloadStore(preferences: BrowserPreferences(directory: directory), directory: directory)
+        XCTAssertEqual(store.entries.map(\.name), ["a.txt", "b.txt"])
+        XCTAssertNil(store.entries[1].sourceURL)
+        let active = PendingDownload()
+        store.accept(active, isPrivate: false)
+        let activeID = try XCTUnwrap(store.entries.first?.id)
+        XCTAssertFalse(store.canRemove(id: activeID))
+        store.remove(id: activeID)
+        store.remove(id: store.entries[1].id)
+        XCTAssertEqual(store.entries.map(\.name), ["fixture.txt", "b.txt"])
+        XCTAssertEqual(DownloadStore(preferences: BrowserPreferences(directory: directory), directory: directory).entries.map(\.name), ["b.txt"])
+        store.cancel(id: activeID)
+    }
+
+    func testUnreadableHistoryIsSetAsideNotOverwritten() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("CobbleDownloadCorrupt-\(UUID())")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try Data("not json".utf8).write(to: directory.appendingPathComponent("downloads.json"))
+        let store = DownloadStore(preferences: BrowserPreferences(directory: directory), directory: directory)
+        XCTAssertTrue(store.entries.isEmpty)
+        let kept = try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix("downloads-unreadable") }
+        XCTAssertEqual(kept.count, 1)
+        XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(kept[0])), Data("not json".utf8))
+    }
+
+    func testListedSourceURLsAreWebAddressesWithoutCredentials() {
+        XCTAssertEqual(DownloadStore.listedSourceURL(URL(string: "https://a:b@example.test/f.zip?x=1#y"))?.absoluteString,
+                       "https://example.test/f.zip?x=1")
+        XCTAssertNil(DownloadStore.listedSourceURL(URL(string: "blob:https://example.test/uuid")))
+        XCTAssertNil(DownloadStore.listedSourceURL(URL(string: "data:text/plain,hi")))
+        XCTAssertNil(DownloadStore.listedSourceURL(URL(fileURLWithPath: "/tmp/file")))
+    }
 }
 
 @MainActor private final class PendingDownload: EngineDownload {
     let id = UUID()
     let suggestedFilename = "fixture.txt"
+    var sourceURL: URL?
     var window: NSWindow?
-    var onProgress: ((Double?) -> Void)?
+    var onProgress: ((Int64, Int64?) -> Void)?
     var onDestination: ((String, @escaping (URL?) -> Void) -> Void)?
     var onFinish: (() -> Void)?
     var onFailure: ((Error) -> Void)?

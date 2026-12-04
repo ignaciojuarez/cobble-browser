@@ -10142,6 +10142,51 @@
     },
     "webkit chromium engine per site login sharing" : {
       "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "webkit chromium motor por sitio compartir inicio de sesión engine per site login sharing"}}}
+    },
+    "Show Downloads Folder" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "Mostrar carpeta de descargas"}}}
+    },
+    "Show in Finder" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "Mostrar en el Finder"}}}
+    },
+    "Quick Look" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "Vista rápida"}}}
+    },
+    "Cancel Download" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "Cancelar descarga"}}}
+    },
+    "Copy File" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "Copiar archivo"}}}
+    },
+    "Copy Files" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "Copiar archivos"}}}
+    },
+    "Move to Trash" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "Trasladar a la Papelera"}}}
+    },
+    "Remove from List" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "Eliminar de la lista"}}}
+    },
+    "%@/s" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "%@/s"}}}
+    },
+    "%@ left" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "Quedan %@"}}}
+    },
+    "%1$@ of %2$@" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "%1$@ de %2$@"}}}
+    },
+    "Moved or deleted" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "Movido o eliminado"}}}
+    },
+    "The Downloads folder is unavailable." : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "La carpeta Descargas no está disponible."}}}
+    },
+    "New downloads are saved in this folder." : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "Las descargas nuevas se guardan en esta carpeta."}}}
+    },
+    "Ask where to save each download" : {
+      "localizations" : {"es": {"stringUnit": {"state": "translated", "value": "Preguntar dónde guardar cada descarga"}}}
     }
   },
   "version" : "1.0"
