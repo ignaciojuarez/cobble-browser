@@ -10,7 +10,8 @@ URLs, browser data, local evidence and build outputs out of Git. Send owner
 questions through `kiwi-ask`. Track open work in PRs or public issues
 (`waiting`/`later`) and put decisions in the PR description.
 
-Preserve the default WebKit store and user data. Keep capture and audio-mute
+Preserve the default WebKit store and user data. Private tabs never enter session
+snapshots. Engine types stay in `Engine/` adapters (`Scripts/test_source_policy.py`). Keep capture and audio-mute
 privacy boundaries in their adapters. Use the [feature contracts](FEATURES.md)
 for product scope and [Apple browser approval](docs/features/apple-browser.md)
 for the dated authentication decisions.
