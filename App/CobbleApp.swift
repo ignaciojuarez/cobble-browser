@@ -479,6 +479,7 @@ final class CobbleApp: NSObject, NSApplicationDelegate, NSMenuItemValidation, NS
         let windows = menu("Window")
         item(.recentTab, in: windows)
         item(.previousRecentTab, in: windows)
+        item(.downloads, in: windows)
         native("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m", in: windows)
         native("Zoom", #selector(NSWindow.performZoom(_:)), "", in: windows)
         native("Bring All to Front", #selector(NSApplication.arrangeInFront(_:)), "", in: windows)

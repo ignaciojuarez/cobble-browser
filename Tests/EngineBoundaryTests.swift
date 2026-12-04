@@ -2067,6 +2067,20 @@ import SQLite3
         }
     }
 
+    func testDownloadsCommandTogglesPopoverAndHoldsAHiddenSidebar() async throws {
+        try await withApp { app, _ in
+            let window = app.windows[0]
+            XCTAssertEqual(app.preferences.shortcut(for: .downloads), BrowserShortcut("l", [.command, .option]))
+            window.sidebarVisible = false
+            XCTAssertTrue(window.perform(.downloads))
+            XCTAssertTrue(window.downloadsPresented)
+            XCTAssertFalse(window.sidebarHeldForPrompts.isEmpty)
+            XCTAssertTrue(window.perform(.downloads))
+            XCTAssertFalse(window.downloadsPresented)
+            XCTAssertTrue(window.sidebarHeldForPrompts.isEmpty)
+        }
+    }
+
     func testLegacyAndUnknownEngineRecordsRoundTripWithoutFallback() async throws {
         try await withApp { app, _ in
             var snapshot = app.snapshot

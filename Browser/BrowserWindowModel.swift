@@ -247,6 +247,15 @@ final class BrowserWindowModel: Identifiable {
         nativeWindow?.contentView?.layoutSubtreeIfNeeded()
     }
     func releaseSidebar(forPrompt id: UUID) { sidebarHeldForPrompts.remove(id) }
+    /// The downloads popover hangs from the sidebar footer, so a hidden sidebar stays shown while it is open.
+    private(set) var downloadsPresented = false
+    private static let downloadsSidebarHold = UUID()
+    func setDownloadsPresented(_ presented: Bool) {
+        guard downloadsPresented != presented else { return }
+        downloadsPresented = presented
+        if presented { holdSidebar(forPrompt: Self.downloadsSidebarHold, in: nil) }
+        else { releaseSidebar(forPrompt: Self.downloadsSidebarHold) }
+    }
     var sidebarVisible: Bool {
         get { record.sidebarVisible }
         set {

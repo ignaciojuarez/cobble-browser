@@ -286,27 +286,64 @@ final class UITests: XCTestCase {
         }
     }
 
-    func testDownloadsPanelFileIconsFitLightAndDark() async throws {
+    func testDownloadsPanelPreviewsAndStatesFitLightAndDark() async throws {
+        let files = FileManager.default.temporaryDirectory.appendingPathComponent("CobbleDownloadsPanel-\(UUID())")
+        try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: files) }
+        let svg = files.appendingPathComponent("logo.svg")
+        try Data(##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#e8553e"/><rect x="20" y="20" width="24" height="24" fill="#fff"/></svg>"##.utf8).write(to: svg)
+        let image = NSImage(size: NSSize(width: 120, height: 80), flipped: false) { rect in
+            NSColor.systemTeal.setFill(); rect.fill()
+            NSColor.systemYellow.setFill(); NSBezierPath(ovalIn: NSRect(x: 30, y: 15, width: 50, height: 50)).fill()
+            return true
+        }
+        let png = files.appendingPathComponent("Photo 2026-10-14.png")
+        let bitmap = try XCTUnwrap(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
+        try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).write(to: png)
+        let dmg = files.appendingPathComponent("Browser installer.dmg")
+        try Data(count: 2_048).write(to: dmg)
         try await withWindow { model, _, _ in
-            for name in ["Meeting recording 2026-10-14.mp4", "Browser installer.dmg"] {
-                model.app.downloads.accept(DownloadIconFixture(name: name), isPrivate: false)
-                let item = try XCTUnwrap(model.app.downloads.entries.first)
-                item.status = .finished
+            let store = model.app.downloads
+            @MainActor func add(_ name: String, configure: @MainActor (DownloadItem) -> Void) throws {
+                store.accept(DownloadIconFixture(name: name), isPrivate: false)
+                configure(try XCTUnwrap(store.entries.first))
             }
+            try add("Missing notes.txt") {
+                $0.status = .finished; $0.destinationURL = files.appendingPathComponent("Missing notes.txt")
+                $0.sourceURL = URL(string: "https://notes.example.test/a"); $0.date = Date().addingTimeInterval(-86_400 * 2)
+            }
+            try add("report.zip") { $0.status = .failed; $0.errorMessage = "The network connection was lost." }
+            for url in [dmg, png, svg] {
+                try add(url.lastPathComponent) {
+                    $0.status = .finished; $0.destinationURL = url; $0.totalBytes = 48_213
+                    $0.sourceURL = URL(string: "https://cdn.example.test/\(url.lastPathComponent)")
+                    $0.date = Date().addingTimeInterval(-300)
+                }
+            }
+            try add("Paused archive.tar.gz") { item in
+                item.status = .paused; item.recordProgress(received: 31_000_000, total: 120_000_000, at: 1)
+            }
+            try add("Meeting recording 2026-10-14.mp4") { item in
+                item.status = .downloading
+                item.recordProgress(received: 10_000_000, total: 640_000_000, at: 1)
+                item.recordProgress(received: 42_000_000, total: 640_000_000, at: 2)
+            }
+            XCTAssertEqual(try XCTUnwrap(store.overallProgress), 73.0 / 760.0, accuracy: 0.0001)
             for scheme in [ColorScheme.light, .dark] {
-                let panel = NSHostingView(rootView: DownloadsPanel(store: model.app.downloads)
+                let panel = NSHostingView(rootView: DownloadsPanel(store: store)
                     .background(Color(nsColor: .windowBackgroundColor))
                     .environment(\.colorScheme, scheme))
                 panel.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
-                let panelWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 380),
+                let panelWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 400),
                     styleMask: [.titled, .closable], backing: .buffered, defer: false)
                 panelWindow.isReleasedWhenClosed = false
                 panelWindow.contentView = panel
                 panelWindow.orderFront(nil)
                 defer { panelWindow.contentView = nil; panelWindow.close() }
-                try await Task.sleep(for: .milliseconds(200))
+                try await Task.sleep(for: .milliseconds(1_500))
                 panel.layoutSubtreeIfNeeded()
-                try capture(panel, name: "Downloads \(scheme == .dark ? "dark" : "light")")
+                try capture(panel, name: "Downloads \(scheme == .dark ? "dark" : "light")",
+                            outputDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("CobbleDownloadsReview"))
             }
         }
     }

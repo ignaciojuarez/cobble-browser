@@ -7,6 +7,7 @@ enum BrowserCommand: Int, CaseIterable, Identifiable {
     case closeTabsAbove, closeTabsBelow
     case tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9
     case previousRecentTab
+    case downloads
     var tabIndex: Int? {
         guard (Self.tab1.rawValue...Self.tab9.rawValue).contains(rawValue) else { return nil }
         return rawValue - Self.tab1.rawValue
@@ -22,6 +23,7 @@ enum BrowserCommand: Int, CaseIterable, Identifiable {
     private var unlocalizedTitle: String {
         switch self {
         case .previousRecentTab: "Previous Recently Used Tab"
+        case .downloads: "Downloads"
         case .closeTabsAbove: "Close Temporary Tabs Above"
         case .closeTabsBelow: "Close Temporary Tabs Below"
         case .tab1, .tab2, .tab3, .tab4, .tab5, .tab6, .tab7, .tab8, .tab9: "Select Tab %@"
@@ -94,6 +96,7 @@ enum BrowserCommand: Int, CaseIterable, Identifiable {
     var defaultShortcut: BrowserShortcut {
         switch self {
         case .previousRecentTab: BrowserShortcut("\t", [.control, .shift])
+        case .downloads: BrowserShortcut("l", [.command, .option])
         case .closeTabsAbove, .closeTabsBelow, .tab1, .tab2, .tab3, .tab4, .tab5, .tab6, .tab7, .tab8, .tab9: BrowserShortcut("")
         case .screenshot, .sharePage, .openFile, .savePage, .viewPageDOM: BrowserShortcut("")
         case .openDevTools: BrowserShortcut("i", [.command, .option])
@@ -316,6 +319,7 @@ extension BrowserWindowModel {
         case .deleteSpace: if let space = selectedSpace { app.deleteSpace(space.id) }
         case .revealTab: revealSidebarChrome()
         case .muteTab: if let tabID = selectedTab?.id { toggleMute(tabID) }
+        case .downloads: setDownloadsPresented(!downloadsPresented)
         default: return false
         }
         return true
