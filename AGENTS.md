@@ -8,7 +8,8 @@ runtime.
 Review staged content and new files before publishing. Keep credentials, private
 URLs, browser data, local evidence and build outputs out of Git. Send owner
 questions through `kiwi-ask`. Track open work in PRs or public issues
-(`waiting`/`later`) and put decisions in the PR description.
+(`waiting`/`later`) and put decisions in the PR description. Issues are public:
+never put owner questions or business, legal, money or personal items in them.
 
 Preserve the default WebKit store and user data. Private tabs never enter session
 snapshots. Engine types stay in `Engine/` adapters (`Scripts/test_source_policy.py`). Keep capture and audio-mute
