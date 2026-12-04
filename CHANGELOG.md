@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Downloads look and work like a modern browser's. Finished images, SVGs,
+  PDFs and videos show real previews instead of a generic icon. Rows show the
+  file size, the site it came from and when it finished; while a file
+  downloads you see bytes, speed and time left, and the sidebar button fills
+  a progress ring. Press Space for Quick Look, double-click to open, drag a
+  finished file into Finder or another app, or right-click to copy the link
+  or the file, move it to the Trash or remove it from the list. ⌥⌘L
+  (Window ▸ Downloads) opens the list. Finished downloads from normal windows
+  stay in the list after you quit; private ones never do, and clearing
+  history clears them too. A new setting, “Ask where to save each download”,
+  can be turned off to save straight to your download folder.
 - A tab's engine menu now checks the engine the tab really uses. Pages opened
   from a WebKit tab that keep its engine no longer show "Automatic (Chromium)".
 - Cobble no longer adds a "Search with Chromium" item to the Mac menu bar
