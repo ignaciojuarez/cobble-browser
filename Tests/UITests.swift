@@ -2221,7 +2221,7 @@ final class UITests: XCTestCase {
     let id = UUID()
     let suggestedFilename: String
     var window: NSWindow? { nil }
-    var onProgress: ((Double?) -> Void)?
+    var onProgress: ((Int64, Int64?) -> Void)?
     var onDestination: ((String, @escaping (URL?) -> Void) -> Void)?
     var onFinish: (() -> Void)?
     var onFailure: ((Error) -> Void)?

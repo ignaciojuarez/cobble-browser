@@ -27,21 +27,81 @@ enum DownloadStatus: String {
 @MainActor
 @Observable
 final class DownloadItem: Identifiable {
-    let id = UUID()
+    let id: UUID
     var name: String
     var status: DownloadStatus = .choosingDestination
-    var progress: Double?
     var destinationURL: URL?
+    /// HTTP(S) source without credentials; nil for blob, data and file downloads.
+    var sourceURL: URL?
+    var receivedBytes: Int64 = 0
+    /// Nil until the engine knows the size.
+    var totalBytes: Int64?
+    /// Smoothed transfer rate; nil until a full sampling window has passed.
+    var bytesPerSecond: Double?
+    /// When the transfer started, or when it finished.
+    var date = Date()
     var errorMessage: String?
     var isRetrying = false
     var isPausing = false
     var isResuming = false
     var retainsPauseState = false
     let isPrivate: Bool
+    let profileID: UUID?
+    @ObservationIgnored private var published: (bytes: Int64, time: TimeInterval)?
+    @ObservationIgnored private var rateSample: (bytes: Int64, time: TimeInterval)?
 
-    init(name: String, isPrivate: Bool) {
+    init(id: UUID = UUID(), name: String, isPrivate: Bool, profileID: UUID? = nil) {
+        self.id = id
         self.name = name
         self.isPrivate = isPrivate
+        self.profileID = profileID
+    }
+
+    var progress: Double? {
+        guard let totalBytes, totalBytes > 0 else { return nil }
+        return min(1, max(0, Double(receivedBytes) / Double(totalBytes)))
+    }
+
+    var secondsRemaining: Double? {
+        guard status == .downloading, let totalBytes, let bytesPerSecond, bytesPerSecond > 0 else { return nil }
+        return Double(max(0, totalBytes - receivedBytes)) / bytesPerSecond
+    }
+
+    /// Engines report every received chunk. Publishing at most four times a second keeps
+    /// large transfers from invalidating the downloads UI thousands of times.
+    func recordProgress(received: Int64, total: Int64?, at now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        let total = total.flatMap { $0 > 0 ? $0 : nil }
+        guard let last = published, received >= last.bytes else {
+            // First sample, or an engine restarted the count after a resume.
+            publish(received, total, now)
+            rateSample = (received, now)
+            bytesPerSecond = nil
+            return
+        }
+        guard total != totalBytes || received == total || now - last.time >= 0.25 else { return }
+        publish(received, total, now)
+        guard let sample = rateSample, now - sample.time >= 1 else { return }
+        let rate = Double(received - sample.bytes) / (now - sample.time)
+        bytesPerSecond = bytesPerSecond.map { $0 * 0.5 + rate * 0.5 } ?? rate
+        rateSample = (received, now)
+    }
+
+    func resetRate() {
+        published = nil
+        rateSample = nil
+        bytesPerSecond = nil
+    }
+
+    private func publish(_ received: Int64, _ total: Int64?, _ now: TimeInterval) {
+        if receivedBytes != received { receivedBytes = received }
+        if totalBytes != total { totalBytes = total }
+        published = (received, now)
+    }
+
+    var fileIsMissing: Bool {
+        guard status == .finished else { return false }
+        guard let destinationURL else { return true }
+        return !FileManager.default.fileExists(atPath: destinationURL.path)
     }
 }
 
@@ -57,22 +117,31 @@ final class DownloadStore {
     @ObservationIgnored private var replacementApproved: Set<UUID> = []
     @ObservationIgnored private var panelFolders: [UUID: URL] = [:]
     @ObservationIgnored private var panelWindows: [UUID: ObjectIdentifier] = [:]
+    /// Download-folder scopes held by transfers saved without a panel.
+    @ObservationIgnored private var folderScopes: [UUID: URL] = [:]
     private var operationTokens: [UUID: UUID] = [:]
     private var cancellingIDs: Set<UUID> = []
     @ObservationIgnored private var cancellationSteps: [UUID: Int] = [:]
     @ObservationIgnored private var cancellationWaiters: [UUID: [() -> Void]] = [:]
+    /// Finished non-private downloads, kept across launches. Nil keeps the list in memory only.
+    @ObservationIgnored private let historyURL: URL?
+    static let historyLimit = 200
 
-    init(preferences: BrowserPreferences) { self.preferences = preferences }
+    init(preferences: BrowserPreferences, directory: URL? = nil) {
+        self.preferences = preferences
+        historyURL = directory?.appendingPathComponent("downloads.json")
+        entries = loadHistory()
+    }
 
-    func accept(_ download: any EngineDownload, isPrivate: Bool) {
+    func accept(_ download: any EngineDownload, isPrivate: Bool, profileID: UUID? = nil) {
         guard !downloads.values.contains(where: { $0.id == download.id }) else { return }
-        let item = DownloadItem(name: Self.safeFilename(download.suggestedFilename), isPrivate: isPrivate)
+        let item = DownloadItem(name: Self.safeFilename(download.suggestedFilename), isPrivate: isPrivate, profileID: profileID)
+        item.sourceURL = Self.listedSourceURL(download.sourceURL)
         entries.insert(item, at: 0)
         downloads[item.id] = download
-        download.onProgress = { [weak item] progress in
+        download.onProgress = { [weak item] received, total in
             guard let item, item.status.isActive else { return }
-            // Engines report every received chunk; 0.5% steps let unchanged values skip UI invalidation.
-            item.progress = progress.flatMap { $0.isFinite ? (min(1, max(0, $0)) * 200).rounded(.down) / 200 : nil }
+            item.recordProgress(received: received, total: total)
         }
         download.onDestination = { [weak self] name, completion in
             guard let self else { completion(nil); return }
@@ -123,7 +192,7 @@ final class DownloadStore {
             item.isRetrying = false
             self.entries.removeAll { $0.id == id }
             self.release(id: id)
-            self.accept(replacement, isPrivate: item.isPrivate)
+            self.accept(replacement, isPrivate: item.isPrivate, profileID: item.profileID)
         }
     }
 
@@ -143,6 +212,7 @@ final class DownloadStore {
             switch result {
             case .success:
                 item.status = .paused
+                item.resetRate()
                 item.retainsPauseState = true
                 item.errorMessage = nil
             case .failure(let error):
@@ -178,26 +248,101 @@ final class DownloadStore {
     }
 
     func open(id: UUID) {
-        guard let item = entries.first(where: { $0.id == id }), item.status == .finished,
-              let url = item.destinationURL else { return }
-        if !NSWorkspace.shared.open(url) { item.errorMessage = String(localized: "The downloaded file could not be opened.") }
+        guard let url = finishedFile(id) else { return }
+        if !NSWorkspace.shared.open(url) {
+            entries.first { $0.id == id }?.errorMessage = String(localized: "The downloaded file could not be opened.")
+        }
     }
 
     func reveal(id: UUID) {
-        guard let item = entries.first(where: { $0.id == id }), item.status == .finished,
-              let url = item.destinationURL else { return }
+        guard let url = finishedFile(id) else { return }
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
+    /// Finished file that is still where the download put it.
+    func finishedFile(_ id: UUID) -> URL? {
+        guard let item = entries.first(where: { $0.id == id }), item.status == .finished, !item.fileIsMissing else { return nil }
+        return item.destinationURL
+    }
+
+    func copyFiles(ids: [UUID]) {
+        let urls = ids.compactMap(finishedFile)
+        guard !urls.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.writeObjects(urls.map { $0 as NSURL })
+    }
+
+    /// Opens the folder new downloads start in.
+    func openDownloadsFolder() {
+        if let folder = preferences.beginDownloadFolder() {
+            NSWorkspace.shared.open(folder)
+            preferences.endDownloadFolder(folder)
+        } else if let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first {
+            NSWorkspace.shared.open(downloads)
+        }
+    }
+
+    func copyLink(id: UUID) {
+        guard let url = entries.first(where: { $0.id == id })?.sourceURL else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.writeObjects([url as NSURL])
+        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+    }
+
+    /// Moves a finished file to the Trash and drops its row.
+    func moveToTrash(id: UUID) {
+        guard let url = finishedFile(id) else { return }
+        NSWorkspace.shared.recycle([url]) { [weak self] _, error in
+            Task { @MainActor in
+                guard let self else { return }
+                if let error {
+                    self.entries.first { $0.id == id }?.errorMessage = error.localizedDescription
+                } else {
+                    self.remove(id: id)
+                }
+            }
+        }
+    }
+
+    func canRemove(id: UUID) -> Bool {
+        guard let item = entries.first(where: { $0.id == id }) else { return false }
+        return !item.status.isActive && operationTokens[id] == nil && !cancellingIDs.contains(id)
+    }
+
+    /// Removes one finished, cancelled or failed row. Files stay on disk.
+    func remove(id: UUID) {
+        guard canRemove(id: id) else { return }
+        entries.removeAll { $0.id == id }
+        release(id: id)
+        saveHistory()
+    }
+
     func removeCompleted() {
-        let ids = entries.filter { ($0.status == .finished || $0.status == .cancelled) &&
-            operationTokens[$0.id] == nil && !cancellingIDs.contains($0.id) }.map(\.id)
-        entries.removeAll { ($0.status == .finished || $0.status == .cancelled) &&
-            operationTokens[$0.id] == nil && !cancellingIDs.contains($0.id) }
+        let ids = entries.filter { ($0.status == .finished || $0.status == .cancelled) && canRemove(id: $0.id) }.map(\.id)
+        entries.removeAll { ids.contains($0.id) }
         ids.forEach { release(id: $0) }
+        saveHistory()
+    }
+
+    /// Clearing a profile's history also forgets its download rows from that period.
+    func clearHistory(profileID: UUID, since: Date = .distantPast) {
+        let ids = entries.filter { $0.profileID == profileID && $0.date >= since && canRemove(id: $0.id) }.map(\.id)
+        guard !ids.isEmpty else { return }
+        entries.removeAll { ids.contains($0.id) }
+        ids.forEach { release(id: $0) }
+        saveHistory()
     }
 
     var activeCount: Int { entries.filter { $0.status.needsAttention || operationTokens[$0.id] != nil || cancellingIDs.contains($0.id) }.count }
+    /// Combined progress of running and paused transfers; nil when any size is unknown.
+    var overallProgress: Double? {
+        let running = entries.filter { $0.status == .downloading || $0.status == .paused }
+        let totals = running.compactMap(\.totalBytes)
+        guard !running.isEmpty, totals.count == running.count else { return nil }
+        let total = totals.reduce(0, +)
+        guard total > 0 else { return nil }
+        return min(1, Double(running.map(\.receivedBytes).reduce(0, +)) / Double(total))
+    }
     func canRetry(id: UUID) -> Bool { operationTokens[id] == nil && downloads[id]?.canRetry == true }
     func canPause(id: UUID) -> Bool { operationTokens[id] == nil && downloads[id]?.canPause == true }
     func canResume(id: UUID) -> Bool { operationTokens[id] == nil && downloads[id]?.canResume == true }
@@ -215,6 +360,22 @@ final class DownloadStore {
               let download = downloads[id] else { completionHandler(nil); return }
         if let temporary = temporaryURLs[id], item.destinationURL != nil {
             completionHandler(temporary)
+            return
+        }
+        guard preferences.asksDownloadLocation else {
+            item.name = Self.safeFilename(suggestedFilename)
+            let folder = preferences.beginDownloadFolder()
+            if let folder { folderScopes[id] = folder }
+            else if preferences.downloadFolderName != nil { item.errorMessage = preferences.errorMessage }
+            guard let directory = folder ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else {
+                item.status = .failed
+                item.errorMessage = String(localized: "The Downloads folder is unavailable.")
+                completionHandler(nil)
+                release(id: id)
+                return
+            }
+            approve(Self.availableURL(for: directory.appendingPathComponent(item.name)), for: item, download: download,
+                    completionHandler: completionHandler)
             return
         }
         // One save sheet per window, so a page can't stack an endless queue of them.
@@ -253,28 +414,35 @@ final class DownloadStore {
                 self.release(id: id)
                 return
             }
-            item.destinationURL = destination
-            item.name = destination.lastPathComponent
-            if destination.startAccessingSecurityScopedResource() { self.scopedURLs[id] = destination }
-            if FileManager.default.fileExists(atPath: destination.path) { self.replacementApproved.insert(id) }
-            do {
-                // Keep the approved filename for the engine's file-type checks, but
-                // stage bytes separately so a failed transfer preserves an existing file.
-                self.temporaryURLs[id] = try Self.makeStagingURL(for: destination)
-                item.status = .downloading
-                item.errorMessage = nil
-                completionHandler(self.temporaryURLs[id])
-            } catch {
-                item.status = .failed
-                item.errorMessage = String(format: String(localized: "Could not prepare the download: %@"), error.localizedDescription)
-                completionHandler(nil)
-                self.release(id: id)
-            }
+            item.errorMessage = nil
+            self.approve(destination, for: item, download: download, completionHandler: completionHandler)
         }
         if let window = download.window {
             panelWindows[id] = ObjectIdentifier(window)
             panel.beginSheetModal(for: window, completionHandler: finish)
         } else { panel.begin(completionHandler: finish) }
+    }
+
+    private func approve(_ destination: URL, for item: DownloadItem, download: any EngineDownload,
+                         completionHandler: @escaping (URL?) -> Void) {
+        let id = item.id
+        item.destinationURL = destination
+        item.name = destination.lastPathComponent
+        item.sourceURL = item.sourceURL ?? Self.listedSourceURL(download.sourceURL)
+        if destination.startAccessingSecurityScopedResource() { scopedURLs[id] = destination }
+        if FileManager.default.fileExists(atPath: destination.path) { replacementApproved.insert(id) }
+        do {
+            // Keep the approved filename for the engine's file-type checks, but
+            // stage bytes separately so a failed transfer preserves an existing file.
+            temporaryURLs[id] = try Self.makeStagingURL(for: destination)
+            item.status = .downloading
+            completionHandler(temporaryURLs[id])
+        } catch {
+            item.status = .failed
+            item.errorMessage = String(format: String(localized: "Could not prepare the download: %@"), error.localizedDescription)
+            completionHandler(nil)
+            release(id: id)
+        }
     }
 
     private func finish(id: UUID) {
@@ -293,12 +461,19 @@ final class DownloadStore {
             }
             item.status = .finished
             item.retainsPauseState = false
-            item.progress = 1
+            item.date = Date()
+            item.sourceURL = item.sourceURL ?? Self.listedSourceURL(downloads[item.id]?.sourceURL)
+            if let size = try? item.destinationURL?.resourceValues(forKeys: [.fileSizeKey]).fileSize {
+                item.totalBytes = Int64(size)
+                item.receivedBytes = Int64(size)
+            } else if let total = item.totalBytes { item.receivedBytes = total }
+            item.bytesPerSecond = nil
         } catch {
             item.status = .failed
             item.errorMessage = String(format: String(localized: "Could not save the download: %@"), error.localizedDescription)
         }
         release(id: item.id)
+        saveHistory()
     }
 
     static func makeStagingURL(for destination: URL) throws -> URL {
@@ -338,6 +513,7 @@ final class DownloadStore {
         }
         if downloads[id]?.canResume == true {
             item.status = .paused
+            item.resetRate()
             item.isResuming = false
             item.errorMessage = item.retainsPauseState
                 ? String(format: String(localized: "Could not resume the download: %@"), error.localizedDescription)
@@ -368,6 +544,7 @@ final class DownloadStore {
             try? FileManager.default.removeItem(at: temporary.deletingLastPathComponent())
         }
         scopedURLs.removeValue(forKey: id)?.stopAccessingSecurityScopedResource()
+        folderScopes.removeValue(forKey: id).map(preferences.endDownloadFolder)
         replacementApproved.remove(id)
     }
 
@@ -409,6 +586,62 @@ final class DownloadStore {
             return
         }
         cancellationSteps[id] = steps - 1
+    }
+
+    /// Only HTTP(S) addresses are shown, copied or kept; credentials and fragments are dropped.
+    static func listedSourceURL(_ url: URL?) -> URL? {
+        guard let url, ["http", "https"].contains(url.scheme?.lowercased()),
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.host?.isEmpty == false else { return nil }
+        components.user = nil
+        components.password = nil
+        components.fragment = nil
+        return components.url
+    }
+
+    private struct HistoryRecord: Codable {
+        var id: UUID
+        var name: String
+        var path: String
+        var sourceURL: String?
+        var bytes: Int64?
+        var date: Date
+        var profileID: UUID?
+    }
+
+    private struct HistoryFile: Codable {
+        var version = 1
+        var downloads: [HistoryRecord]
+    }
+
+    private func loadHistory() -> [DownloadItem] {
+        guard let historyURL, let data = try? Data(contentsOf: historyURL) else { return [] }
+        guard let file = try? JSONDecoder().decode(HistoryFile.self, from: data), file.version == 1 else {
+            // Keep an unreadable list aside instead of overwriting it on the next save.
+            _ = try? PersistenceFile.preserve(data, in: historyURL.deletingLastPathComponent(), prefix: "downloads-unreadable")
+            return []
+        }
+        return file.downloads.prefix(Self.historyLimit).map { record in
+            let item = DownloadItem(id: record.id, name: Self.safeFilename(record.name), isPrivate: false, profileID: record.profileID)
+            item.status = .finished
+            item.destinationURL = URL(fileURLWithPath: record.path)
+            item.sourceURL = Self.listedSourceURL(record.sourceURL.flatMap(URL.init(string:)))
+            item.totalBytes = record.bytes
+            item.receivedBytes = record.bytes ?? 0
+            item.date = record.date
+            return item
+        }
+    }
+
+    private func saveHistory() {
+        guard let historyURL else { return }
+        let records = entries.filter { $0.status == .finished && !$0.isPrivate }.prefix(Self.historyLimit).compactMap { item in
+            item.destinationURL.map {
+                HistoryRecord(id: item.id, name: item.name, path: $0.path, sourceURL: item.sourceURL?.absoluteString,
+                              bytes: item.totalBytes, date: item.date, profileID: item.profileID)
+            }
+        }
+        try? PersistenceFile.save(HistoryFile(downloads: Array(records)), to: historyURL)
     }
 
     static func safeFilename(_ suggested: String) -> String {

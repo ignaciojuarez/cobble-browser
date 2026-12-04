@@ -41,6 +41,7 @@ final class BrowserPreferences {
         var defaultSearchEngineID: String?
         var downloadFolderBookmark: Data?
         var downloadFolderName: String?
+        var asksDownloadLocation: Bool?
         var tabLoadingIndicator: TabLoadingIndicatorStyle?
         var browserChromeFont: BrowserChromeFont?
         var theme: BrowserThemePreset? = .native
@@ -180,7 +181,12 @@ final class BrowserPreferences {
             return false
         }
     }
-    /// The caller owns the returned security scope until its native panel closes.
+    /// False saves each download straight into the download folder under a free name.
+    var asksDownloadLocation: Bool { record.asksDownloadLocation ?? true }
+    @discardableResult func setAsksDownloadLocation(_ asks: Bool) -> Bool {
+        var next = record; next.asksDownloadLocation = asks; return save(next)
+    }
+    /// The caller owns the returned security scope until its native panel closes or its transfer ends.
     func beginDownloadFolder() -> URL? {
         guard Self.validDownloadFolder(bookmark: record.downloadFolderBookmark, name: record.downloadFolderName),
               let bookmark = record.downloadFolderBookmark else { return nil }

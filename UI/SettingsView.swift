@@ -1551,7 +1551,11 @@ private struct LibraryView: View {
             : String(format: String(localized: "Clear history from the last %@ hours?"), "\(clearHours)")
         alert.informativeText = String(localized: "Bookmarks, saved tabs, and website data are preserved.")
         alert.addButton(withTitle: String(localized: "Clear History")); alert.addButton(withTitle: String(localized: "Cancel"))
-        if alert.runModal() == .alertFirstButtonReturn { store.clearHistory(profileID: profileID, since: clearHours == 0 ? .distantPast : Date().addingTimeInterval(-Double(clearHours) * 3600)); refresh() }
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let since = clearHours == 0 ? Date.distantPast : Date().addingTimeInterval(-Double(clearHours) * 3600)
+        store.clearHistory(profileID: profileID, since: since)
+        app.downloads.clearHistory(profileID: profileID, since: since)
+        refresh()
     }
 }
 

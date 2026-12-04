@@ -9,7 +9,8 @@ import CobbleChromium
     private var started = false
     private var terminal = false
     var window: NSWindow? { presentingWindow }
-    var onProgress: ((Double?) -> Void)?
+    var sourceURL: URL? { source.currentURL ?? source.originalURL }
+    var onProgress: ((_ received: Int64, _ total: Int64?) -> Void)?
     var onDestination: ((String, @escaping (URL?) -> Void) -> Void)?
     var onFinish: (() -> Void)?
     var onFailure: ((Error) -> Void)?
@@ -25,7 +26,7 @@ import CobbleChromium
         started = true
         source.onProgress = { [weak self] received, total in
             guard let self, !self.terminal else { return }
-            self.onProgress?(total > 0 ? Double(received) / Double(total) : nil)
+            self.onProgress?(max(0, received), total > 0 ? total : nil)
         }
         source.onFinish = { [weak self] in
             guard let self, !self.terminal else { return }

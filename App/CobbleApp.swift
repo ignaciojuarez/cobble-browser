@@ -619,6 +619,7 @@ final class CobbleApp: NSObject, NSApplicationDelegate, NSMenuItemValidation, NS
         alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return true }
         model.library.clearHistory(profileID: window.record.profileID)
+        model.downloads.clearHistory(profileID: window.record.profileID)
         return true
     }
     @objc private func checkForUpdates() { model.updates.checkForUpdates() }
