@@ -10,6 +10,29 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <language>en</language>
         <item>
             <title>0.1.0</title>
+            <pubDate>Fri, 04 Dec 2026 14:43:17 -0800</pubDate>
+            <sparkle:version>19</sparkle:version>
+            <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown"><![CDATA[Full Cobble browser for Apple silicon and macOS 26+.
+
+- Cobble no longer adds a "Search with Chromium" item to the Mac menu bar, or its global search shortcut, when Chromium tabs run.
+- Downloads look and work like a modern browser's. Finished images, SVGs, PDFs and videos show real previews. Rows show the file size, the site it came from and when it finished; while a file downloads you see bytes, speed and time left, and the sidebar button fills a progress ring.
+- Press Space for Quick Look, double-click to open, drag a finished file into Finder or another app, or right-click to copy the link or the file, move it to the Trash or remove it from the list. ⌥⌘L (Window ▸ Downloads) opens the list.
+- Finished downloads from normal windows stay in the list after you quit; private ones never do. A new setting, "Ask where to save each download", can be turned off to save straight to your download folder.
+- A tab's engine menu now checks the engine the tab really uses.
+
+Includes WebKit, Chromium 158.0.8127.37 and signed in-app updates.
+
+This is an early beta. Clean-Mac installation and installed version-to-version updates remain unqualified. After updating, older Cobble betas should not be reopened: Chromium does not support moving a profile back to an older version.
+
+Download the ZIP, extract Cobble, quit the old app and replace it in Applications. Beta 1 users need one manual install because that version's updater cannot start.
+]]></description>
+            <enclosure url="https://github.com/ignaciojuarez/cobble-browser/releases/download/v0.1.0-beta.19/Cobble-v0.1.0-beta.19.zip" length="173468152" type="application/octet-stream" sparkle:edSignature="KN7YEK0MttmVMf1yhm9ic+g59kP2YMqe5UDYaMPz2nI0wS1mOk9XApqNQ1sloU3fAY/l9g8Hqnoh/Djd8dHvBA=="/>
+        </item>
+        <item>
+            <title>0.1.0</title>
             <pubDate>Wed, 18 Nov 2026 10:25:23 -0800</pubDate>
             <sparkle:version>18</sparkle:version>
             <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
@@ -51,36 +74,9 @@ Download the ZIP, extract Cobble, quit the old app and replace it in Application
 ]]></description>
             <enclosure url="https://github.com/ignaciojuarez/cobble-browser/releases/download/v0.1.0-beta.16/Cobble-v0.1.0-beta.16.zip" length="169571159" type="application/octet-stream" sparkle:edSignature="BdoYZ5E3KSSCPy8ysLGtdizDrn1RmxezF9S8lfThqKHUrKW64ALiCM/d7JsGUhZeIxGUBdygNgrNxWtn60G/DA=="/>
         </item>
-        <item>
-            <title>0.1.0</title>
-            <pubDate>Wed, 11 Nov 2026 00:35:41 -0800</pubDate>
-            <sparkle:version>15</sparkle:version>
-            <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[Full Cobble browser for Apple silicon and macOS 26+.
-
-- Settings is redesigned like System Settings: a searchable sidebar with icons and 14 focused panes (General, Appearance, Tabs, Search, Privacy & Security, Websites, History, Web Engines, Extensions, Profiles, iCloud Sync, Keyboard, Automation, Advanced).
-- Privacy & Security gathers website data, content blocking, keyboard privacy and passwords on one page; site data moved into a searchable Manage Website Data sheet.
-- Websites adds per-site pop-up blocking and a list of remembered page zoom levels you can reset.
-- Appearance lets you choose the tab loading indicator.
-- Video calls in Chromium tabs (Zoom, Meet, Teams) can now list and pick your camera and microphone after you allow them. Before, meeting sites saw unnamed devices and an unanswered permission and reported no camera or microphone.
-- Camera, microphone and screen sharing prompts now appear when the sidebar is hidden instead of being refused.
-- If macOS blocks Cobble from the camera or microphone, Cobble now says where to turn it on.
-- Links opened in new tabs from Chromium tabs (⌘-click, middle-click, Open Link in New Tab) now use Automatic engine selection, like WebKit tabs; Settings › Web Engines can keep the current tab's engine instead.
-- ⌘Z reopens a closed tab while a Chromium page is focused.
-
-Includes WebKit, Chromium 157.0.8103.39 and signed in-app updates, using the pinned public ABI 19 SDK (77ab40e) and its matching runtime.
-
-This is an early beta. The Manage Website Data sheet, real camera/microphone hardware and real meeting sites, clean-Mac installation and installed version-to-version updates remain unqualified. After updating, older Cobble betas should not be reopened: Chromium does not support moving a profile back to an older version.
-
-Download the ZIP, extract Cobble, quit the old app and replace it in Applications. Beta 1 users need one manual install because that version's updater cannot start.
-]]></description>
-            <enclosure url="https://github.com/ignaciojuarez/cobble-browser/releases/download/v0.1.0-beta.15/Cobble-v0.1.0-beta.15.zip" length="169556916" type="application/octet-stream" sparkle:edSignature="IxQkn+/KhReELopayUyhZtXvXnzunIOYO0ky9C7SwQEZ/2FiHtcDix8BrcK2VuaxjQYwbheGomebKUOOmbmrBg=="/>
-        </item>
     </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: vmAiM0BEr/p2gVF4rrueAzbOkLBdNu0GwA7escDKNNPzgUHqMtX68qLQAY3IvQorxVbfVI22qA70gG8hI34VDg==
-length: 7573
+edSignature: QdLXjtRMEvvtRf3pGES0m5eG9CcqEf1cp907zat/zoLc8Hm7Rh1gWfTXaXOI+pCkiyQrRrHB175HW3t1i3+RDg==
+length: 7053
 -->
