@@ -974,6 +974,7 @@ struct SidebarView: View {
             Button { window.dispatch(.downloads) } label: {
                 DownloadsButtonLabel(store: window.app.downloads, symbol: theme.symbol(.downloads))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
             }
             .sidebarItemControl(role: .toolbar)
             .help(String(localized: "Downloads"))
@@ -1411,6 +1412,7 @@ private struct SidebarOrganizationEditor: View {
                     Text(choice).frame(width: 26, height: 26)
                         .background(validatedIcon == choice ? theme.selectedPin : .clear,
                                     in: RoundedRectangle(cornerRadius: theme.innerCornerRadius(inset: 5)))
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(format: String(localized: "Use %@ as space icon"), choice))
@@ -1438,6 +1440,7 @@ private struct SidebarOrganizationEditor: View {
                             Circle()
                                 .strokeBorder(Color.primary.opacity(color == choice ? 0.55 : 0), lineWidth: 2)
                         }
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(choice.name))
